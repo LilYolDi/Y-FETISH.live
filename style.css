@@ -1129,3 +1129,238 @@ body.messages-open {
 }
 
 
+
+/* =================================
+   Y LIVE — WHITE DESIGN
+   ================================= */
+
+:root {
+  color-scheme: light;
+  background: #ffffff;
+  color: #222222;
+}
+
+body {
+  background: #ffffff;
+  color: #222222;
+}
+
+.topbar,
+header {
+  background: #ffffff;
+  color: #222222;
+  border-bottom: 1px solid #eeeeee;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+
+.logo,
+.header-title,
+.menu-title {
+  color: #222222;
+}
+
+.back-link {
+  color: #555555;
+}
+
+.muted {
+  color: #777777;
+}
+
+.stream,
+.empty,
+.gift-panel,
+.chat-panel,
+#loginPanel,
+#studioPanel {
+  background: #ffffff;
+  color: #222222;
+  border: 1px solid #eeeeee;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.04);
+}
+
+.preview {
+  background: #f5f5f5;
+  color: #333333;
+}
+
+input,
+.messages-search input,
+#messagesText {
+  background: #ffffff;
+  color: #222222;
+  border: 1px solid #dddddd;
+}
+
+input::placeholder,
+#messagesText::placeholder {
+  color: #999999;
+}
+
+.menu-button {
+  color: #333333;
+  border-color: #dddddd;
+}
+
+.menu-button:hover {
+  background: #f5f5f5;
+}
+
+.menu-panel {
+  background: #ffffff;
+  color: #222222;
+  border-left: 1px solid #eeeeee;
+}
+
+.menu-title {
+  color: #222222;
+}
+
+.menu-links a {
+  color: #333333;
+}
+
+.menu-links a:hover {
+  background: #f5f5f5;
+  color: #e5222e;
+}
+
+.menu-close {
+  color: #333333;
+}
+
+.gift-item {
+  background: #fafafa;
+  color: #222222;
+  border-color: #eeeeee;
+}
+
+#status,
+#hostName {
+  color: #666666;
+}
+
+#watchLink {
+  color: #e5222e;
+}
+
+/* Личные сообщения */
+
+#messagesButton {
+  background: #ffffff;
+  color: #e5222e;
+  border-color: #dddddd;
+}
+
+#messagesButton:hover {
+  background: #f5f5f5;
+}
+
+#messagesWindow {
+  background: #ffffff;
+  color: #222222;
+  border-color: #eeeeee;
+}
+
+.messages-header,
+.messages-search,
+#messagesCurrentUser,
+.messages-compose {
+  border-color: #eeeeee;
+}
+
+.messages-header h2,
+#messagesCurrentUser {
+  color: #222222;
+}
+
+.messages-close {
+  background: #f3f3f3;
+  color: #333333;
+}
+
+#messagesConversations {
+  border-color: #eeeeee;
+}
+
+.messages-conversation {
+  color: #222222;
+  border-color: #eeeeee;
+}
+
+.messages-conversation:hover,
+.messages-conversation.active {
+  background: #fff1f2;
+}
+
+.messages-conversation-last,
+.messages-conversation-time,
+#messagesStatus {
+  color: #888888;
+}
+
+.messages-message-body {
+  background: #f3f3f3;
+  color: #222222;
+  border-color: #eeeeee;
+}
+
+.messages-message.own .messages-message-body {
+  background: #ffe9eb;
+  color: #222222;
+  border-color: #ffcbd0;
+}
+
+.messages-message-meta {
+  color: #888888;
+}
+
+.messages-read-mark {
+  color: #e5222e;
+}
+
+#messagesFile {
+  color: #555555;
+}
+
+/* Поля и кнопки */
+
+button {
+  color: #ffffff;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #e5222e;
+  outline-offset: 2px;
+}
+
+/* Затемнение за меню и сообщениями */
+
+.menu-overlay {
+  background: rgba(0,0,0,0.35);
+}
+
+#messagesModal {
+  background: rgba(0,0,0,0.45);
+}
+
+/* Видео остаётся чёрным для нормального просмотра */
+
+.video-container,
+#videoContainer video,
+#preview {
+  background: #000000;
+}
+
+/* Полноэкранный эфир на телефоне */
+
+@media (max-width: 800px) {
+  body:has(#videoContainer),
+  html:has(#videoContainer) {
+    background: #000000;
+  }
+}
+
+
+
