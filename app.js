@@ -1,3 +1,4 @@
+
 (() => {
   "use strict";
 
@@ -28,6 +29,8 @@
   let streamEnded = false;
 
   let giftAnimationLayer = null;
+  let giftAnimationQueue = [];
+  let giftAnimationPlaying = false;
   let lastGiftPollAt = new Date(Date.now() - 15000).toISOString();
   let giftPollBusy = false;
   const seenGiftEvents = new Set();
@@ -42,6 +45,7 @@
 
   const SUPABASE_URL =
     "https://cdyuxiicllnfrwssigsr.supabase.co";
+
   const SUPABASE_KEY =
     "sb_publishable_VuAtnZ0pGWc4BOsYTLBfeA_1Mb86lw0";
 
@@ -101,11 +105,14 @@
 
     await new Promise((resolve, reject) => {
       const script = document.createElement("script");
+
       script.src =
         "https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js";
+
       script.onload = resolve;
       script.onerror = () =>
         reject(new Error("Не удалось загрузить LiveKit"));
+
       document.head.appendChild(script);
     });
 
@@ -133,6 +140,7 @@
     if (!container || !track) return;
 
     const element = track.attach();
+
     element.autoplay = true;
     element.playsInline = true;
 
@@ -152,12 +160,16 @@
 
     container.appendChild(element);
 
-    if (giftAnimationLayer && giftAnimationLayer.parentElement !== container) {
+    // Всегда помещаем подарки поверх видеопотока.
+    if (giftAnimationLayer) {
       container.appendChild(giftAnimationLayer);
     }
   }
 
-  // Создаём слой анимации поверх видео.
+  // ==========================================
+  // ПОЛНОЭКРАННАЯ СИСТЕМА ПОДАРКОВ
+  // ==========================================
+
   function setupGiftAnimationLayer() {
     const container = getVideoContainer();
     if (!container) return null;
@@ -175,129 +187,271 @@
     if (!document.getElementById(styleId)) {
       const style = document.createElement("style");
       style.id = styleId;
+
       style.textContent = `
         .live-gift-animation-layer {
           position: absolute;
           inset: 0;
-          z-index: 50;
+          z-index: 100;
           overflow: hidden;
           pointer-events: none;
           contain: layout paint;
         }
 
-        .live-gift-pop {
+        .live-gift-screen {
           position: absolute;
-          left: 50%;
-          bottom: 16%;
+          inset: 0;
+          z-index: 100;
           display: flex;
           align-items: center;
-          gap: 12px;
-          max-width: calc(100% - 24px);
-          padding: 10px 16px;
-          border: 1px solid rgba(255,255,255,.22);
-          border-radius: 18px;
-          color: #fff;
-          background: rgba(12,12,12,.82);
-          box-shadow: 0 5px 25px rgba(0,0,0,.35);
-          transform: translate(-50%, 0) scale(.7);
+          justify-content: center;
+          flex-direction: column;
+          overflow: hidden;
+          background:
+            radial-gradient(
+              ellipse at center,
+              rgba(255,170,30,.34),
+              rgba(0,0,0,.22) 45%,
+              transparent 85%
+            );
+          animation: giftScreenIn 5s ease forwards;
+        }
+
+        .live-gift-screen.rare {
+          background:
+            radial-gradient(
+              ellipse at center,
+              rgba(255,30,120,.48),
+              rgba(50,0,55,.28) 55%,
+              transparent 90%
+            );
+        }
+
+        .live-gift-screen.epic {
+          background:
+            radial-gradient(
+              ellipse at center,
+              rgba(255,195,40,.58),
+              rgba(130,30,150,.35) 55%,
+              transparent 95%
+            );
+        }
+
+        .live-gift-screen.legendary {
+          background:
+            radial-gradient(
+              ellipse at center,
+              rgba(255,220,80,.7),
+              rgba(255,70,30,.3) 45%,
+              rgba(50,0,70,.25) 75%,
+              transparent 100%
+            );
+        }
+
+        .live-gift-flash {
+          position: absolute;
+          inset: 0;
+          background: white;
           opacity: 0;
-          animation: liveGiftFly 3.4s ease-out forwards;
-          box-sizing: border-box;
-          backdrop-filter: blur(6px);
-          -webkit-backdrop-filter: blur(6px);
+          animation: giftFlash .8s ease-out;
         }
 
-        .live-gift-emoji {
-          flex: 0 0 auto;
-          font-size: clamp(36px, 9vw, 62px);
-          line-height: 1;
-          filter: drop-shadow(0 2px 8px rgba(255,80,140,.4));
-          animation: liveGiftPulse .65s ease-in-out infinite alternate;
-        }
-
-        .live-gift-text {
-          min-width: 0;
+        .live-gift-main {
+          position: relative;
+          z-index: 3;
           display: flex;
           flex-direction: column;
-          gap: 4px;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          padding: 15px;
+          box-sizing: border-box;
+          text-align: center;
+          animation: giftMainIn 1s cubic-bezier(.16,1,.3,1);
+        }
+
+        .live-gift-big {
+          font-size: clamp(100px, 28vw, 220px);
+          line-height: 1.1;
+          filter: drop-shadow(0 0 25px rgba(255,190,40,.85));
+          animation: giftFloat 2s ease-in-out infinite alternate;
+        }
+
+        .live-gift-screen.rare .live-gift-big {
+          filter: drop-shadow(0 0 40px #ff267d);
+        }
+
+        .live-gift-screen.epic .live-gift-big {
+          filter:
+            drop-shadow(0 0 25px #ffe58a)
+            drop-shadow(0 0 55px #ff9b18);
+        }
+
+        .live-gift-screen.legendary .live-gift-big {
+          filter:
+            drop-shadow(0 0 30px #fff)
+            drop-shadow(0 0 65px #ffb51c);
+          animation: giftFloat 1.2s ease-in-out infinite alternate;
         }
 
         .live-gift-sender {
-          overflow: hidden;
-          color: #ffd76a;
-          font-size: 13px;
-          font-weight: 800;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          margin-top: 15px;
+          padding: 10px 20px;
+          max-width: 85%;
+          border: 1px solid rgba(255,255,255,.4);
+          border-radius: 30px;
+          color: white;
+          background: rgba(0,0,0,.72);
+          font-size: clamp(15px,4vw,22px);
+          font-weight: 900;
+          text-shadow: 0 2px 8px #000;
         }
 
         .live-gift-name {
-          overflow-wrap: anywhere;
-          font-size: 16px;
-          font-weight: 800;
+          margin-top: 12px;
+          color: #fff;
+          font-size: clamp(23px,6vw,38px);
+          font-weight: 1000;
+          text-shadow:
+            0 0 10px #ffb52e,
+            0 3px 12px #000;
+        }
+
+        .live-gift-screen.legendary .live-gift-name {
+          color: #ffe9a0;
+          text-shadow:
+            0 0 15px #fff,
+            0 0 30px #ffb51c;
         }
 
         .live-gift-quantity {
-          color: #f5f5f5;
-          font-size: 12px;
-          font-weight: 600;
+          margin-top: 8px;
+          color: #ffe6a0;
+          font-size: 22px;
+          font-weight: 900;
+          text-shadow: 0 2px 8px #000;
         }
 
-        @keyframes liveGiftFly {
+        .live-gift-particle {
+          position: absolute;
+          z-index: 2;
+          left: var(--x);
+          top: var(--y);
+          font-size: var(--size);
+          opacity: 0;
+          animation:
+            giftParticle var(--duration) ease-out forwards;
+          animation-delay: var(--delay);
+        }
+
+        .live-gift-ring {
+          position: absolute;
+          z-index: 1;
+          width: min(75vw,430px);
+          aspect-ratio: 1;
+          border: 3px solid rgba(255,220,120,.7);
+          border-radius: 50%;
+          box-shadow: 0 0 35px rgba(255,190,30,.6);
+          animation: giftRing 2.4s ease-out infinite;
+        }
+
+        .live-gift-screen.rare .live-gift-ring {
+          border-color: rgba(255,70,160,.8);
+          box-shadow: 0 0 45px #ff267d;
+        }
+
+        .live-gift-screen.epic .live-gift-ring,
+        .live-gift-screen.legendary .live-gift-ring {
+          border-color: #ffe18b;
+          box-shadow: 0 0 65px #ffb51c;
+        }
+
+        @keyframes giftScreenIn {
+          0% { opacity: 0; }
+          12% { opacity: 1; }
+          78% { opacity: 1; }
+          100% { opacity: 0; }
+        }
+
+        @keyframes giftFlash {
+          0% { opacity: .9; }
+          100% { opacity: 0; }
+        }
+
+        @keyframes giftMainIn {
           0% {
             opacity: 0;
-            transform: translate(-50%, 35px) scale(.65);
+            transform: scale(.25) translateY(60px);
           }
-          12% {
+          65% {
             opacity: 1;
-            transform: translate(-50%, 0) scale(1.08);
-          }
-          20% {
-            transform: translate(-50%, 0) scale(1);
-          }
-          72% {
-            opacity: 1;
-            transform: translate(-50%, -25px) scale(1);
+            transform: scale(1.12);
           }
           100% {
-            opacity: 0;
-            transform: translate(-50%, -85px) scale(.9);
+            transform: scale(1);
           }
         }
 
-        @keyframes liveGiftPulse {
-          from { transform: scale(.92) rotate(-5deg); }
-          to { transform: scale(1.08) rotate(5deg); }
+        @keyframes giftFloat {
+          from {
+            transform: translateY(8px) rotate(-4deg);
+          }
+          to {
+            transform: translateY(-12px) rotate(4deg);
+          }
         }
 
-        @media (max-width: 480px) {
-          .live-gift-pop {
-            bottom: 19%;
-            gap: 9px;
-            padding: 9px 12px;
+        @keyframes giftRing {
+          0% {
+            opacity: 0;
+            transform: scale(.45);
+          }
+          40% { opacity: .8; }
+          100% {
+            opacity: 0;
+            transform: scale(1.6);
+          }
+        }
+
+        @keyframes giftParticle {
+          0% {
+            opacity: 0;
+            transform: translateY(30px) scale(.3) rotate(0);
+          }
+          20% { opacity: 1; }
+          100% {
+            opacity: 0;
+            transform: translateY(-220px) scale(1.5) rotate(180deg);
+          }
+        }
+
+        @media (max-width:480px) {
+          .live-gift-big {
+            font-size: clamp(95px,30vw,170px);
+          }
+
+          .live-gift-sender {
+            font-size: 15px;
           }
 
           .live-gift-name {
-            font-size: 14px;
+            font-size: 25px;
           }
         }
 
-        @media (prefers-reduced-motion: reduce) {
-          .live-gift-pop {
-            animation-duration: 2s;
-          }
-
-          .live-gift-emoji {
-            animation: none;
+        @media (prefers-reduced-motion:reduce) {
+          .live-gift-screen,
+          .live-gift-big,
+          .live-gift-ring {
+            animation-duration: 1s;
           }
         }
       `;
+
       document.head.appendChild(style);
     }
 
-    const computedPosition = window.getComputedStyle(container).position;
-
-    if (computedPosition === "static") {
+    if (window.getComputedStyle(container).position === "static") {
       container.style.position = "relative";
     }
 
@@ -306,58 +460,148 @@
     giftAnimationLayer.setAttribute("aria-hidden", "true");
 
     container.appendChild(giftAnimationLayer);
+
     return giftAnimationLayer;
   }
 
   function showGiftAnimation(event) {
-    const layer = setupGiftAnimationLayer();
-    if (!layer || !event) return;
+    if (!event) return;
 
-    const gift = event.gift || {};
-    const emoji = gift.emoji || event.emoji || "🎁";
-    const giftName = gift.name || event.giftName || event.name || "Подарок";
-    const senderName =
-      event.senderName || event.sender_name || "Гость";
-    const quantity = Math.max(1, Number(event.quantity) || 1);
+    giftAnimationQueue.push(event);
 
-    const pop = document.createElement("div");
-    pop.className = "live-gift-pop";
-
-    const emojiElement = document.createElement("div");
-    emojiElement.className = "live-gift-emoji";
-    emojiElement.textContent = emoji;
-
-    const textElement = document.createElement("div");
-    textElement.className = "live-gift-text";
-
-    const senderElement = document.createElement("div");
-    senderElement.className = "live-gift-sender";
-    senderElement.textContent = senderName + " отправил(а) подарок";
-
-    const nameElement = document.createElement("div");
-    nameElement.className = "live-gift-name";
-    nameElement.textContent = giftName;
-
-    textElement.append(senderElement, nameElement);
-
-    if (quantity > 1) {
-      const quantityElement = document.createElement("div");
-      quantityElement.className = "live-gift-quantity";
-      quantityElement.textContent = "Количество: ×" + quantity;
-      textElement.appendChild(quantityElement);
+    if (giftAnimationQueue.length > 30) {
+      giftAnimationQueue = giftAnimationQueue.slice(-30);
     }
 
-    pop.append(emojiElement, textElement);
-    layer.appendChild(pop);
-
-    while (layer.children.length > 5) {
-      layer.firstElementChild.remove();
-    }
-
-    window.setTimeout(() => pop.remove(), 3600);
+    playNextGiftAnimation();
   }
 
-  // Получаем подарки, отправленные в этот эфир.
+  function playNextGiftAnimation() {
+    if (giftAnimationPlaying || !giftAnimationQueue.length) return;
+
+    const layer = setupGiftAnimationLayer();
+    if (!layer) return;
+
+    giftAnimationPlaying = true;
+
+    const event = giftAnimationQueue.shift();
+    const gift = event.gift || {};
+
+    const emoji = gift.emoji || event.emoji || "🎁";
+
+    const giftName =
+      gift.name || event.giftName || event.name || "Подарок";
+
+    const senderName =
+      event.senderName || event.sender_name || "Гость";
+
+    const quantity = Math.max(1, Number(event.quantity) || 1);
+
+    const price = Number(
+      gift.price ||
+      event.price ||
+      event.gift_price ||
+      event.giftPrice ||
+      0
+    );
+
+    let level = "";
+    let duration = 5100;
+
+    if (price >= 5000) {
+      level = "legendary";
+      duration = 7500;
+    } else if (price >= 1000) {
+      level = "epic";
+      duration = 6500;
+    } else if (price >= 100) {
+      level = "rare";
+      duration = 5500;
+    }
+
+    const screen = document.createElement("div");
+    screen.className = "live-gift-screen " + level;
+
+    const flash = document.createElement("div");
+    flash.className = "live-gift-flash";
+
+    const ring = document.createElement("div");
+    ring.className = "live-gift-ring";
+
+    const main = document.createElement("div");
+    main.className = "live-gift-main";
+
+    const big = document.createElement("div");
+    big.className = "live-gift-big";
+    big.textContent = emoji;
+
+    const sender = document.createElement("div");
+    sender.className = "live-gift-sender";
+    sender.textContent = senderName + " отправил(а) подарок";
+
+    const name = document.createElement("div");
+    name.className = "live-gift-name";
+    name.textContent = giftName;
+
+    main.append(big, sender, name);
+
+    if (quantity > 1) {
+      const count = document.createElement("div");
+      count.className = "live-gift-quantity";
+      count.textContent = "×" + quantity;
+      main.appendChild(count);
+    }
+
+    screen.append(flash, ring, main);
+
+    const particles = level === "legendary"
+      ? ["✨", "⭐", "💫", "🌟", "💖", "👑", "💎"]
+      : ["✨", "⭐", "💫", "🌟", "💖", "🎉"];
+
+    const particleCount = level === "legendary" ? 35 : 20;
+
+    for (let i = 0; i < particleCount; i++) {
+      const particle = document.createElement("div");
+
+      particle.className = "live-gift-particle";
+
+      particle.textContent =
+        particles[Math.floor(Math.random() * particles.length)];
+
+      particle.style.setProperty("--x", Math.random() * 100 + "%");
+      particle.style.setProperty(
+        "--y",
+        (35 + Math.random() * 65) + "%"
+      );
+      particle.style.setProperty(
+        "--size",
+        (16 + Math.random() * 30) + "px"
+      );
+      particle.style.setProperty(
+        "--duration",
+        (2 + Math.random() * 2) + "s"
+      );
+      particle.style.setProperty(
+        "--delay",
+        Math.random() * 1 + "s"
+      );
+
+      screen.appendChild(particle);
+    }
+
+    layer.replaceChildren(screen);
+
+    window.setTimeout(() => {
+      screen.remove();
+      giftAnimationPlaying = false;
+      playNextGiftAnimation();
+    }, duration);
+  }
+
+  // ==========================================
+  // ПОЛУЧЕНИЕ СОБЫТИЙ ПОДАРКОВ
+  // ==========================================
+
   async function loadGiftEvents() {
     if (!roomName || streamEnded || giftPollBusy) return;
 
@@ -371,7 +615,10 @@
         since: lastGiftPollAt
       });
 
-      const data = await api("/api/gifts/events?" + query.toString());
+      const data = await api(
+        "/api/gifts/events?" + query.toString()
+      );
+
       const events = Array.isArray(data)
         ? data
         : Array.isArray(data.events)
@@ -391,20 +638,25 @@
         if (seenGiftEvents.has(eventKey)) return;
 
         seenGiftEvents.add(eventKey);
+
         showGiftAnimation(event);
       });
 
-      // Не даём набору обработанных событий бесконечно расти.
       if (seenGiftEvents.size > 500) {
         const recentKeys = Array.from(seenGiftEvents).slice(-250);
+
         seenGiftEvents.clear();
+
         recentKeys.forEach((key) => seenGiftEvents.add(key));
       }
 
       lastGiftPollAt = pollStartedAt;
+
     } catch (error) {
-      // Ошибка анимации не должна останавливать эфир или чат.
-      console.warn("Не удалось загрузить события подарков:", error.message);
+      console.warn(
+        "Не удалось загрузить события подарков:",
+        error.message
+      );
     } finally {
       giftPollBusy = false;
     }
@@ -412,10 +664,16 @@
 
   function startGiftEvents() {
     clearInterval(giftTimer);
+
     setupGiftAnimationLayer();
     loadGiftEvents();
+
     giftTimer = setInterval(loadGiftEvents, 2500);
   }
+
+  // ==========================================
+  // ЗВУК
+  // ==========================================
 
   function setupSoundToggle() {
     const button = $("#soundToggle");
@@ -423,11 +681,16 @@
 
     function updateButton() {
       button.textContent = viewerAudioMuted ? "🔇" : "🔊";
+
       button.setAttribute(
         "aria-label",
         viewerAudioMuted ? "Включить звук" : "Выключить звук"
       );
-      button.title = viewerAudioMuted ? "Включить звук" : "Выключить звук";
+
+      button.title = viewerAudioMuted
+        ? "Включить звук"
+        : "Выключить звук";
+
       button.setAttribute(
         "aria-pressed",
         viewerAudioMuted ? "false" : "true"
@@ -440,6 +703,7 @@
       viewerAudioMuted = !viewerAudioMuted;
 
       const container = getVideoContainer();
+
       const audioElements = container
         ? container.querySelectorAll("audio")
         : [];
@@ -462,18 +726,28 @@
     updateButton();
   }
 
+  // ==========================================
+  // ИНФОРМАЦИЯ ОБ ЭФИРЕ
+  // ==========================================
+
   async function loadStreamInfo() {
     const data = await api("/api/streams");
-    const streams = Array.isArray(data) ? data : data.streams || [];
+
+    const streams = Array.isArray(data)
+      ? data
+      : data.streams || [];
 
     const stream = streams.find(
-      (item) => item.room_name === roomName && item.status === "live"
+      (item) =>
+        item.room_name === roomName &&
+        item.status === "live"
     );
 
     if (!stream) {
       if (titleElement) {
         titleElement.textContent = "Эфир не найден или завершён";
       }
+
       return false;
     }
 
@@ -503,9 +777,15 @@
 
   function startHostHeartbeat() {
     clearInterval(heartbeatTimer);
+
     sendHostHeartbeat();
+
     heartbeatTimer = setInterval(sendHostHeartbeat, 15000);
   }
+
+  // ==========================================
+  // ИНТЕРФЕЙС ВЕДУЩЕГО
+  // ==========================================
 
   function setupHostInterface() {
     if ($("#hostLiveControls")) return;
@@ -513,6 +793,7 @@
     document.body.classList.add("host-broadcast-mode");
 
     const style = document.createElement("style");
+
     style.textContent = `
       body.host-broadcast-mode {
         margin: 0;
@@ -567,25 +848,35 @@
         background: #303030;
       }
     `;
+
     document.head.appendChild(style);
 
     const controls = document.createElement("div");
     controls.id = "hostLiveControls";
 
     const switchButton = document.createElement("button");
+
     switchButton.type = "button";
     switchButton.className = "secondary";
     switchButton.textContent = "Переключить камеру";
+
     switchButton.addEventListener("click", switchHostCamera);
 
     const stopButton = document.createElement("button");
+
     stopButton.type = "button";
     stopButton.textContent = "Завершить эфир";
+
     stopButton.addEventListener("click", stopHostStream);
 
     controls.append(switchButton, stopButton);
+
     document.body.appendChild(controls);
   }
+
+  // ==========================================
+  // КАМЕРА
+  // ==========================================
 
   async function createCameraTrack(sdk, facingMode) {
     const tracks = await sdk.createLocalTracks({
@@ -596,19 +887,25 @@
       }
     });
 
-    const track = tracks.find((item) => item.kind === "video");
+    const track = tracks.find(
+      (item) => item.kind === "video"
+    );
 
     if (!track) {
       tracks.forEach((item) => item.stop());
+
       throw new Error("Не удалось включить камеру");
     }
 
-    const capabilities = track.mediaStreamTrack?.getCapabilities?.();
+    const capabilities =
+      track.mediaStreamTrack?.getCapabilities?.();
 
     if (capabilities?.zoom) {
       try {
         await track.mediaStreamTrack.applyConstraints({
-          advanced: [{ zoom: capabilities.zoom.min ?? 1 }]
+          advanced: [
+            { zoom: capabilities.zoom.min ?? 1 }
+          ]
         });
       } catch (_) {}
     }
@@ -634,13 +931,16 @@
           if (capabilities?.zoom) {
             try {
               await track.mediaStreamTrack.applyConstraints({
-                advanced: [{ zoom: capabilities.zoom.min ?? 1 }]
+                advanced: [
+                  { zoom: capabilities.zoom.min ?? 1 }
+                ]
               });
             } catch (_) {}
           }
         }
 
         await liveRoom.localParticipant.publishTrack(track);
+
         hostTracks.push(track);
 
         if (track.kind === "video") {
@@ -653,6 +953,7 @@
           track.stop();
         } catch (_) {}
       });
+
       throw error;
     }
   }
@@ -664,34 +965,56 @@
 
     try {
       const sdk = await loadLiveKit();
+
       const nextMode =
-        hostFacingMode === "user" ? "environment" : "user";
+        hostFacingMode === "user"
+          ? "environment"
+          : "user";
 
       const newTrack = await createCameraTrack(sdk, nextMode);
-      const oldTracks = hostTracks.filter((track) => track.kind === "video");
+
+      const oldTracks = hostTracks.filter(
+        (track) => track.kind === "video"
+      );
 
       for (const track of oldTracks) {
         try {
           await liveRoom.localParticipant.unpublishTrack(track);
-          track.detach().forEach((element) => element.remove());
+
+          track.detach().forEach(
+            (element) => element.remove()
+          );
+
           track.stop();
         } catch (_) {}
       }
 
-      hostTracks = hostTracks.filter((track) => track.kind !== "video");
+      hostTracks = hostTracks.filter(
+        (track) => track.kind !== "video"
+      );
 
       await liveRoom.localParticipant.publishTrack(newTrack);
+
       hostTracks.push(newTrack);
+
       hostFacingMode = nextMode;
+
       attachTrack(newTrack);
 
       showMessage("Камера переключена.");
+
     } catch (error) {
-      showMessage("Не удалось переключить камеру: " + error.message);
+      showMessage(
+        "Не удалось переключить камеру: " + error.message
+      );
     } finally {
       hostBusy = false;
     }
   }
+
+  // ==========================================
+  // ОТКЛЮЧЕНИЕ ЭФИРА
+  // ==========================================
 
   async function disconnectLiveRoom() {
     const room = liveRoom;
@@ -713,7 +1036,10 @@
 
     hostTracks.forEach((track) => {
       try {
-        track.detach().forEach((element) => element.remove());
+        track.detach().forEach(
+          (element) => element.remove()
+        );
+
         track.stop();
       } catch (_) {}
     });
@@ -724,7 +1050,9 @@
   async function stopHostStream() {
     if (!isHost || hostBusy || streamEnded) return;
 
-    if (!window.confirm("Завершить эфир и отключить камеру и микрофон?")) {
+    if (!window.confirm(
+      "Завершить эфир и отключить камеру и микрофон?"
+    )) {
       return;
     }
 
@@ -732,6 +1060,7 @@
 
     const controls = $("#hostLiveControls");
     const buttons = controls?.querySelectorAll("button");
+
     buttons?.forEach((button) => {
       button.disabled = true;
     });
@@ -747,22 +1076,31 @@
       });
 
       streamEnded = true;
+
       clearInterval(chatTimer);
       clearInterval(heartbeatTimer);
       clearInterval(giftTimer);
+
       window.location.replace("/");
+
     } catch (error) {
       showMessage(
-        "Не удалось подтвердить завершение эфира: " + error.message
+        "Не удалось подтвердить завершение эфира: " +
+        error.message
       );
 
       window.setTimeout(() => {
         window.location.replace("/");
       }, 1800);
+
     } finally {
       hostBusy = false;
     }
   }
+
+  // ==========================================
+  // СОБЫТИЯ LIVEKIT
+  // ==========================================
 
   function setupViewerRoomEvents(sdk) {
     liveRoom.on(sdk.RoomEvent.TrackSubscribed, (track) => {
@@ -770,7 +1108,9 @@
     });
 
     liveRoom.on(sdk.RoomEvent.TrackUnsubscribed, (track) => {
-      track.detach().forEach((element) => element.remove());
+      track.detach().forEach(
+        (element) => element.remove()
+      );
     });
 
     liveRoom.on(sdk.RoomEvent.Disconnected, () => {
@@ -783,21 +1123,28 @@
   async function connectLive() {
     if (!roomName) {
       if (titleElement) {
-        titleElement.textContent = "В ссылке отсутствует номер эфира";
+        titleElement.textContent =
+          "В ссылке отсутствует номер эфира";
       }
+
       return;
     }
 
     const isActive = await loadStreamInfo();
+
     if (!isActive) return;
 
     const sdk = await loadLiveKit();
+
     const tokenData = await api(
-      "/api/livekit/token?roomName=" + encodeURIComponent(roomName)
+      "/api/livekit/token?roomName=" +
+      encodeURIComponent(roomName)
     );
 
     const liveKitUrl =
-      tokenData.url || tokenData.serverUrl || tokenData.livekitUrl;
+      tokenData.url ||
+      tokenData.serverUrl ||
+      tokenData.livekitUrl;
 
     if (!tokenData.token || !liveKitUrl) {
       throw new Error("Сервер не вернул данные LiveKit.");
@@ -806,30 +1153,46 @@
     isHost = tokenData.isHost === true;
 
     const soundButton = $("#soundToggle");
+
     if (soundButton && isHost) {
       soundButton.style.display = "none";
     }
 
     liveRoom = new sdk.Room();
+
     setupViewerRoomEvents(sdk);
 
     await liveRoom.connect(liveKitUrl, tokenData.token);
 
     setupGiftAnimationLayer();
+
     startGiftEvents();
 
     if (isHost) {
       setupHostInterface();
+
       await publishHostTracks(sdk);
+
       startHostHeartbeat();
+
     } else {
-      for (const participant of liveRoom.remoteParticipants.values()) {
-        for (const publication of participant.trackPublications.values()) {
-          if (publication.track) attachTrack(publication.track);
+      for (
+        const participant of liveRoom.remoteParticipants.values()
+      ) {
+        for (
+          const publication of participant.trackPublications.values()
+        ) {
+          if (publication.track) {
+            attachTrack(publication.track);
+          }
         }
       }
     }
   }
+
+  // ==========================================
+  // ЧАТ
+  // ==========================================
 
   function addChatMessage(item) {
     if (!chatList) return;
@@ -844,6 +1207,7 @@
     message.textContent = " " + (item.message || "");
 
     row.append(name, message);
+
     chatList.appendChild(row);
 
     while (chatList.children.length > 100) {
@@ -858,15 +1222,21 @@
 
     try {
       const data = await api(
-        "/api/chat?roomName=" + encodeURIComponent(roomName)
+        "/api/chat?roomName=" +
+        encodeURIComponent(roomName)
       );
 
-      const messages = Array.isArray(data) ? data : data.messages || [];
+      const messages = Array.isArray(data)
+        ? data
+        : data.messages || [];
 
       if (firstChatLoad) {
         chatList.replaceChildren();
+
         messages.forEach(addChatMessage);
+
         firstChatLoad = false;
+
       } else {
         const newMessages = messages.filter(
           (item) =>
@@ -878,8 +1248,10 @@
       }
 
       if (messages.length) {
-        lastMessageId = messages[messages.length - 1].id;
+        lastMessageId =
+          messages[messages.length - 1].id;
       }
+
     } catch (error) {
       console.error("Ошибка загрузки чата:", error);
     }
@@ -890,6 +1262,7 @@
       event.preventDefault();
 
       const message = chatInput?.value.trim();
+
       if (!message || !roomName || streamEnded) return;
 
       try {
@@ -903,58 +1276,90 @@
         });
 
         chatInput.value = "";
+
         await loadChat();
+
       } catch (error) {
         showMessage(error.message);
       }
     });
   }
 
+  // ==========================================
+  // БАЛАНС И МОНЕТЫ
+  // ==========================================
+
   async function loadWallet() {
     if (!coinBalance) return;
 
     try {
       const data = await api("/api/account/wallet");
+
       coinBalance.textContent =
         Number(data.balance ?? 0).toLocaleString("ru-RU");
+
     } catch (error) {
       console.error("Ошибка загрузки баланса:", error);
+
       coinBalance.textContent = "—";
     }
   }
+
+  // ==========================================
+  // СПИСОК ПОДАРКОВ
+  // ==========================================
 
   async function loadGifts() {
     if (!giftList) return;
 
     try {
       const data = await api("/api/gifts");
-      const gifts = Array.isArray(data) ? data : data.gifts || [];
+
+      const gifts = Array.isArray(data)
+        ? data
+        : data.gifts || [];
 
       giftList.replaceChildren();
 
       gifts.forEach((gift) => {
         const button = document.createElement("button");
+
         button.type = "button";
         button.className = "gift-item";
+
         button.textContent =
           `${gift.emoji || "🎁"} ${gift.name} — ${gift.price} монет`;
 
-        button.addEventListener("click", () => sendGift(gift.id, button));
+        button.addEventListener("click", () => {
+          sendGift(gift.id, button);
+        });
+
         giftList.appendChild(button);
       });
+
     } catch (error) {
-      showMessage("Ошибка загрузки подарков: " + error.message);
+      showMessage(
+        "Ошибка загрузки подарков: " + error.message
+      );
     }
   }
 
+  // ==========================================
+  // ОТПРАВКА ПОДАРКА
+  // ==========================================
+
   async function sendGift(giftId, button) {
     if (!roomName || streamEnded) return;
+
     if (button) button.disabled = true;
 
     try {
       const data = await api("/api/gifts/send", {
         method: "POST",
-        body: JSON.stringify({ roomName, giftId })
+        body: JSON.stringify({
+          roomName,
+          giftId
+        })
       });
 
       if (coinBalance && data.balance !== undefined) {
@@ -965,21 +1370,29 @@
       showMessage(
         `${data.emoji || "🎁"} Подарок «${data.gift || "Подарок"}» отправлен!`
       );
+
     } catch (error) {
       showMessage(error.message);
+
     } finally {
       if (button) button.disabled = false;
     }
   }
 
+  // ==========================================
+  // ЗАПУСК
+  // ==========================================
+
   async function init() {
     try {
       await connectLive();
+
     } catch (error) {
       console.error("Ошибка подключения к эфиру:", error);
 
       if (titleElement) {
-        titleElement.textContent = "Ошибка подключения: " + error.message;
+        titleElement.textContent =
+          "Ошибка подключения: " + error.message;
       }
 
       if (isHost && liveRoom) {
@@ -991,19 +1404,33 @@
             body: JSON.stringify({ roomName })
           });
         } catch (stopError) {
-          console.error("Не удалось закрыть эфир:", stopError);
+          console.error(
+            "Не удалось закрыть эфир:",
+            stopError
+          );
         }
       }
     }
 
-    await Promise.all([loadChat(), loadWallet(), loadGifts()]);
+    await Promise.all([
+      loadChat(),
+      loadWallet(),
+      loadGifts()
+    ]);
+
     chatTimer = setInterval(loadChat, 3000);
   }
+
+  // ==========================================
+  // ОЧИСТКА ПРИ ВЫХОДЕ
+  // ==========================================
 
   window.addEventListener("beforeunload", () => {
     clearInterval(chatTimer);
     clearInterval(heartbeatTimer);
     clearInterval(giftTimer);
+
+    giftAnimationQueue = [];
 
     if (liveRoom) {
       liveRoom.disconnect();
@@ -1017,5 +1444,7 @@
   });
 
   setupSoundToggle();
+
   init();
+
 })();
