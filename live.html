@@ -3,26 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#080808">
+  <meta name="theme-color" content="#ffffff">
   <title>Прямой эфир — Y-FETISH LIVE</title>
   <meta name="description" content="Смотри прямые эфиры Y-FETISH LIVE, общайся со зрителями и отправляй виртуальные подарки.">
   <link rel="canonical" href="https://y-fetish-live.onrender.com/live.html">
   <link rel="stylesheet" href="/style.css">
-
   <style>
     * { box-sizing: border-box; }
-
     html, body {
       margin: 0;
       min-height: 100%;
-      background: #080808;
-      color: #fff;
+      background: #fff;
+      color: #222;
       font-family: Arial, sans-serif;
     }
-
     body { min-height: 100vh; }
     button, input { font: inherit; }
-
     .topbar {
       position: relative;
       z-index: 20;
@@ -31,15 +27,14 @@
       justify-content: space-between;
       gap: 12px;
       padding: 14px 5%;
-      background: #111;
-      border-bottom: 1px solid #292929;
+      background: #fff;
+      border-bottom: 1px solid #eee;
     }
-
     .logo {
       display: inline-flex;
       align-items: center;
       gap: 0;
-      color: #fff;
+      color: #222;
       font-family: "Arial Rounded MT Bold", Arial, sans-serif;
       font-size: 25px;
       font-weight: 900;
@@ -47,28 +42,33 @@
       text-decoration: none;
       white-space: nowrap;
     }
-
-    .logo-y { color: #fff; font-weight: 900; }
-    .logo-name { color: #ff3038; font-weight: 900; }
-
+    .logo-y { color: #222; font-weight: 900; }
+    .logo-name { color: #e60036; font-weight: 900; }
     .logo-live {
       display: inline-block;
       margin-left: 7px;
       padding: 4px 8px;
       border-radius: 7px;
-      background: #ff3038;
+      background: #e60036;
       color: #fff;
       font-size: 14px;
       font-weight: 900;
       letter-spacing: .3px;
     }
-
     .back-link {
-      color: #fff;
+      color: #333;
       font-size: 14px;
+      font-weight: 600;
       text-decoration: none;
+      padding: 9px 15px;
+      border-radius: 20px;
+      background: #f5f5f5;
+      border: 1px solid #eee;
     }
-
+    .back-link:hover {
+      color: #e60036;
+      background: #fff0f3;
+    }
     .live-layout {
       width: min(1200px, 94%);
       margin: 22px auto;
@@ -77,9 +77,7 @@
       gap: 20px;
       align-items: start;
     }
-
     .video-section { min-width: 0; }
-
     .video-container {
       position: relative;
       width: 100%;
@@ -89,11 +87,10 @@
       margin: 0 auto;
       overflow: hidden;
       background: #000;
-      border: 1px solid #292929;
+      border: 1px solid #eee;
       border-radius: 14px;
       isolation: isolate;
     }
-
     .video-container video {
       position: absolute;
       inset: 0;
@@ -102,7 +99,6 @@
       object-fit: cover;
       background: #000;
     }
-
     #videoPlaceholder {
       position: absolute;
       inset: 0;
@@ -112,20 +108,17 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      color: #bbb;
+      color: #ddd;
       text-align: center;
       pointer-events: none;
       transition: opacity .2s ease;
     }
-
     #videoPlaceholder.hidden { display: none; }
-
     .play-icon {
       margin-bottom: 12px;
-      color: #f22;
+      color: #ff315b;
       font-size: 44px;
     }
-
     .live-label {
       position: absolute;
       z-index: 3;
@@ -133,12 +126,11 @@
       left: 14px;
       padding: 7px 11px;
       border-radius: 6px;
-      background: #e21b2d;
+      background: #e60036;
       color: #fff;
       font-size: 12px;
       font-weight: 800;
     }
-
     #status {
       position: absolute;
       z-index: 3;
@@ -150,112 +142,116 @@
       text-align: right;
       text-shadow: 0 1px 5px #000;
     }
-
     #status.hidden { display: none; }
-
     #streamTitle {
       margin: 16px 0 7px;
+      color: #222;
       font-size: 23px;
       overflow-wrap: anywhere;
     }
-
     .muted {
-      color: #aaa;
+      color: #888;
       font-size: 13px;
       line-height: 1.5;
     }
-
     .gift-panel, .chat-panel {
       padding: 16px;
-      background: #171717;
-      border: 1px solid #303030;
+      background: #fff;
+      color: #222;
+      border: 1px solid #eee;
       border-radius: 12px;
+      box-shadow: 0 3px 14px rgba(0,0,0,.04);
     }
-
     .gift-panel { margin-top: 18px; }
-
     .gift-panel h2, .chat-panel h2 {
       margin: 0 0 12px;
+      color: #222;
       font-size: 18px;
     }
-
     .gift-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 9px;
     }
-
     .gift-item {
       padding: 12px 8px;
-      border: 1px solid #444;
+      border: 1px solid #eee;
       border-radius: 9px;
-      background: #252525;
-      color: #fff;
+      background: #f7f7f7;
+      color: #333;
       cursor: pointer;
       font-size: 13px;
+      transition: .2s ease;
     }
-
-    .gift-item:hover { border-color: #f22; }
-
+    .gift-item:hover {
+      border-color: #e60036;
+      background: #fff0f3;
+      color: #e60036;
+    }
     .chat-panel {
       display: flex;
       flex-direction: column;
       min-width: 0;
       min-height: 420px;
     }
-
     .chat-messages {
       min-height: 260px;
       max-height: 55vh;
       overflow-y: auto;
       overflow-wrap: anywhere;
       padding: 10px;
-      background: #0d0d0d;
+      background: #f7f7f7;
+      border: 1px solid #eee;
       border-radius: 8px;
     }
-
+    .chat-messages p {
+      color: #333;
+    }
     .chat-form {
       display: flex;
       gap: 8px;
       margin-top: 12px;
     }
-
     .chat-form input {
       min-width: 0;
       width: 100%;
       flex: 1;
       padding: 12px;
-      border: 1px solid #444;
+      border: 1px solid #e5e5e5;
       border-radius: 22px;
       outline: none;
-      background: #292929;
-      color: #fff;
+      background: #f7f7f7;
+      color: #222;
     }
-
-    .chat-form input:focus { border-color: #e21b2d; }
-
+    .chat-form input::placeholder {
+      color: #999;
+    }
+    .chat-form input:focus {
+      border-color: #e60036;
+      background: #fff;
+    }
     .chat-form button {
       flex-shrink: 0;
       padding: 11px 15px;
       border: 0;
       border-radius: 22px;
-      background: #e21b2d;
+      background: #e60036;
       color: #fff;
       font-weight: 700;
       cursor: pointer;
+      transition: background .2s ease;
     }
-
+    .chat-form button:hover {
+      background: #c90030;
+    }
     .gift-toggle, .sound-toggle, .gift-close { display: none; }
-
     @media (min-width: 801px) {
       .video-section {
         width: min(100%, 520px);
         margin: 0 auto;
       }
-
       .video-container { max-height: 76vh; }
     }
-
     @media (max-width: 800px) {
       html, body {
         width: 100%;
@@ -264,7 +260,6 @@
         overflow: hidden;
         background: #000;
       }
-
       .topbar {
         position: fixed;
         z-index: 15;
@@ -272,32 +267,29 @@
         left: 0;
         right: 0;
         padding: calc(env(safe-area-inset-top) + 12px) 15px 12px;
-        background: linear-gradient(to bottom, rgba(0,0,0,.78), transparent);
+        background: linear-gradient(to bottom, rgba(255,255,255,.97), rgba(255,255,255,.78), transparent);
         border: 0;
       }
-
       .logo { font-size: 21px; }
-
       .logo-live {
         font-size: 12px;
         padding: 3px 6px;
         margin-left: 5px;
       }
-
       .back-link {
         padding: 8px 11px;
         border-radius: 18px;
-        background: rgba(30,30,30,.8);
+        background: rgba(255,255,255,.92);
+        border: 1px solid #eee;
+        color: #333;
         font-size: 12px;
       }
-
       .live-layout {
         display: block;
         width: 100%;
         height: 100%;
         margin: 0;
       }
-
       .video-section {
         position: fixed;
         inset: 0;
@@ -307,7 +299,6 @@
         margin: 0;
         background: #000;
       }
-
       .video-container {
         position: absolute;
         inset: 0;
@@ -320,20 +311,16 @@
         border: 0;
         border-radius: 0;
       }
-
       .video-container video { object-fit: cover; }
-
       .live-label {
         top: calc(env(safe-area-inset-top) + 35px);
         left: 14px;
       }
-
       #status {
         top: calc(env(safe-area-inset-top) + 68px);
         right: 76px;
         max-width: 55%;
       }
-
       #streamTitle {
         position: fixed;
         z-index: 5;
@@ -341,13 +328,12 @@
         right: 76px;
         bottom: calc(env(safe-area-inset-bottom) + 174px);
         margin: 0;
+        color: #fff;
         font-size: 18px;
         text-shadow: 0 1px 5px #000;
         pointer-events: none;
       }
-
       #hostName { display: none; }
-
       .chat-panel {
         position: fixed;
         z-index: 10;
@@ -357,13 +343,12 @@
         min-height: 0;
         max-height: 48dvh;
         padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px);
-        background: linear-gradient(to bottom, transparent, rgba(0,0,0,.52) 18%, rgba(0,0,0,.88));
+        background: linear-gradient(to bottom, transparent, rgba(255,255,255,.72) 18%, rgba(255,255,255,.96));
         border: 0;
         border-radius: 0;
+        box-shadow: none;
       }
-
       .chat-panel h2 { display: none; }
-
       .chat-messages {
         display: flex;
         flex-direction: column;
@@ -372,37 +357,36 @@
         overflow-y: auto;
         padding: 8px 2px;
         background: transparent;
+        border: 0;
         border-radius: 0;
         mask-image: linear-gradient(to bottom, transparent 0%, black 12%);
       }
-
       .chat-messages p {
         margin: 5px 0;
-        color: #fff;
+        color: #222;
         font-size: 13px;
-        text-shadow: 0 1px 4px #000;
+        text-shadow: 0 1px 2px rgba(255,255,255,.8);
       }
-
+      .chat-messages .muted {
+        color: #666;
+      }
       .chat-form {
         align-items: center;
         gap: 8px;
         margin-top: 8px;
       }
-
       .chat-form input {
         min-height: 43px;
         padding: 11px 15px;
-        background: rgba(25,25,25,.9);
-        border-color: rgba(255,255,255,.2);
+        background: rgba(255,255,255,.96);
+        border: 1px solid #e5e5e5;
+        color: #222;
       }
-
       .chat-form button {
         min-height: 43px;
         padding: 0 15px;
       }
-
       .chat-panel > .muted { display: none; }
-
       .gift-toggle,
       .sound-toggle {
         position: fixed;
@@ -418,29 +402,25 @@
         min-width: 48px;
         min-height: 48px;
         padding: 0;
-        border: 1px solid rgba(255,255,255,.25);
+        border: 1px solid rgba(255,255,255,.8);
         border-radius: 50%;
-        background: rgba(35,35,35,.88);
-        color: #fff;
+        background: rgba(255,255,255,.94);
+        color: #e60036;
         font-size: 22px;
         cursor: pointer;
-        box-shadow: 0 3px 12px rgba(0,0,0,.25);
+        box-shadow: 0 3px 12px rgba(0,0,0,.18);
         -webkit-tap-highlight-color: transparent;
       }
-
       .sound-toggle {
         top: calc(env(safe-area-inset-top) + 35px);
       }
-
       .gift-toggle {
         top: calc(env(safe-area-inset-top) + 88px);
       }
-
       .sound-toggle:active,
       .gift-toggle:active {
         transform: scale(.95);
       }
-
       .gift-panel {
         display: none;
         position: fixed;
@@ -453,41 +433,37 @@
         overscroll-behavior: contain;
         margin: 0;
         padding: 18px 14px 14px;
-        background: #171717;
-        border: 1px solid #3a3a3a;
+        background: #fff;
+        color: #222;
+        border: 1px solid #eee;
         border-radius: 18px;
-        box-shadow: 0 12px 40px rgba(0,0,0,.65);
+        box-shadow: 0 12px 40px rgba(0,0,0,.25);
         -webkit-overflow-scrolling: touch;
       }
-
       body.show-gifts .gift-panel {
         display: block;
       }
-
       .gift-panel h2 {
         margin: 0 42px 14px 0;
         padding: 0;
-        color: #fff;
+        color: #222;
         font-size: 19px;
         line-height: 1.3;
       }
-
       .gift-panel > p:first-of-type {
         margin: 0 0 14px;
         padding: 11px 12px;
-        background: #242424;
-        border: 1px solid #353535;
+        background: #f7f7f7;
+        border: 1px solid #eee;
         border-radius: 10px;
-        color: #d0d0d0;
+        color: #555;
         font-size: 14px;
       }
-
       #coinBalance {
-        color: #f2cd72;
+        color: #e60036;
         font-size: 16px;
         font-weight: 800;
       }
-
       .gift-close {
         position: absolute;
         top: 12px;
@@ -498,21 +474,19 @@
         width: 34px;
         height: 34px;
         padding: 0;
-        border: 1px solid #454545;
+        border: 1px solid #eee;
         border-radius: 50%;
-        background: #303030;
-        color: #fff;
+        background: #f5f5f5;
+        color: #333;
         font-size: 24px;
         line-height: 1;
         cursor: pointer;
       }
-
       .gift-list {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
       }
-
       .gift-item {
         display: flex;
         align-items: center;
@@ -520,10 +494,10 @@
         min-width: 0;
         min-height: 76px;
         padding: 10px 5px;
-        border: 1px solid #393939;
+        border: 1px solid #eee;
         border-radius: 12px;
-        background: #252525;
-        color: #fff;
+        background: #f7f7f7;
+        color: #333;
         font-size: 12px;
         font-weight: 600;
         line-height: 1.4;
@@ -532,52 +506,42 @@
         cursor: pointer;
         transition: background .15s ease, border-color .15s ease;
       }
-
       .gift-item:active {
-        background: #353535;
-        border-color: #e21b2d;
+        background: #fff0f3;
+        border-color: #e60036;
       }
-
       .gift-item:disabled {
         opacity: .55;
         cursor: wait;
       }
-
       #giftMessage {
         margin: 12px 0 0;
-        color: #e8c66f;
+        color: #e60036;
         font-size: 13px;
         line-height: 1.4;
       }
     }
-
     @media (max-width: 380px) {
       .logo { font-size: 18px; }
-
       .logo-live {
         font-size: 11px;
         padding: 3px 5px;
         margin-left: 4px;
       }
-
       .chat-form button {
         padding: 0 12px;
         font-size: 13px;
       }
-
       .sound-toggle,
       .gift-toggle {
         right: 10px;
       }
-
       .gift-panel {
         left: 8px;
         right: 8px;
         padding: 15px 10px 12px;
       }
-
       .gift-list { gap: 6px; }
-
       .gift-item {
         min-height: 70px;
         padding: 8px 3px;
@@ -586,7 +550,6 @@
     }
   </style>
 </head>
-
 <body>
   <header class="topbar">
     <a class="logo" href="/">
@@ -594,7 +557,6 @@
     </a>
     <a class="back-link" href="/">Все эфиры</a>
   </header>
-
   <main class="live-layout">
     <section class="video-section">
       <div id="videoContainer" class="video-container">
@@ -602,34 +564,26 @@
           <div class="play-icon">▶</div>
           <p>Подключение к эфиру...</p>
         </div>
-
         <div class="live-label">LIVE</div>
         <div id="status" aria-live="polite">Подключение...</div>
       </div>
-
       <h1 id="streamTitle">Прямой эфир</h1>
       <p id="hostName" class="muted">Y-FETISH LIVE</p>
-
       <section class="gift-panel" id="giftPanel">
         <button class="gift-close" id="giftClose" type="button" aria-label="Закрыть подарки">×</button>
         <h2>🎁 Виртуальные подарки</h2>
         <p>Баланс: <strong id="coinBalance">0</strong> монет</p>
-
         <div id="giftList" class="gift-list">
           <p class="muted">Загрузка подарков...</p>
         </div>
-
         <p id="giftMessage" class="muted" aria-live="polite"></p>
       </section>
     </section>
-
     <aside class="chat-panel">
       <h2>Чат эфира</h2>
-
       <div id="chatMessages" class="chat-messages" aria-live="polite">
         <p class="muted">Подключение чата...</p>
       </div>
-
       <form id="chatForm" class="chat-form">
         <input
           id="chatInput"
@@ -642,11 +596,9 @@
         >
         <button type="submit">Отправить</button>
       </form>
-
       <p class="muted">Не указывай личные данные в сообщениях.</p>
     </aside>
   </main>
-
   <button
     id="soundToggle"
     class="sound-toggle"
@@ -655,7 +607,6 @@
     aria-pressed="false"
     title="Включить звук"
   >🔇</button>
-
   <button
     id="giftToggle"
     class="gift-toggle"
@@ -663,19 +614,13 @@
     aria-label="Открыть подарки"
     aria-expanded="false"
   >🎁</button>
-
   <script>
     const giftToggle = document.getElementById("giftToggle");
     const giftClose = document.getElementById("giftClose");
     const giftPanel = document.getElementById("giftPanel");
     const videoSection = document.querySelector(".video-section");
-
-    // На телефоне переносим панель из слоя видео,
-    // чтобы она могла отображаться поверх чата.
-    // На компьютере возвращаем её в прежнее место.
     function positionGiftPanel() {
       if (!giftPanel || !videoSection) return;
-
       if (window.matchMedia("(max-width: 800px)").matches) {
         if (giftPanel.parentElement !== document.body) {
           document.body.appendChild(giftPanel);
@@ -686,10 +631,8 @@
         }
       }
     }
-
     positionGiftPanel();
     window.addEventListener("resize", positionGiftPanel);
-
     giftToggle.addEventListener("click", function () {
       document.body.classList.toggle("show-gifts");
       giftToggle.setAttribute(
@@ -697,45 +640,36 @@
         document.body.classList.contains("show-gifts") ? "true" : "false"
       );
     });
-
     giftClose.addEventListener("click", function () {
       document.body.classList.remove("show-gifts");
       giftToggle.setAttribute("aria-expanded", "false");
     });
   </script>
-
   <script>
     (function () {
       const container = document.getElementById("videoContainer");
       const placeholder = document.getElementById("videoPlaceholder");
       const status = document.getElementById("status");
-
       if (!container || !placeholder || !status) return;
-
       function updateLiveOverlay() {
         const videos = container.querySelectorAll("video");
         let playingVideoFound = false;
-
         videos.forEach(function (video) {
           if (video.readyState >= 2 && video.videoWidth > 0 && !video.paused) {
             playingVideoFound = true;
           }
         });
-
         placeholder.classList.toggle("hidden", playingVideoFound);
         status.classList.toggle("hidden", playingVideoFound);
       }
-
       const observer = new MutationObserver(updateLiveOverlay);
       observer.observe(container, { childList: true, subtree: true });
-
       container.addEventListener("playing", updateLiveOverlay, true);
       container.addEventListener("loadeddata", updateLiveOverlay, true);
       container.addEventListener("emptied", updateLiveOverlay, true);
       container.addEventListener("pause", updateLiveOverlay, true);
     })();
   </script>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/app.js" defer></script>
 </body>
